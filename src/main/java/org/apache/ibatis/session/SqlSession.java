@@ -24,95 +24,98 @@ import org.apache.ibatis.cursor.Cursor;
 import org.apache.ibatis.executor.BatchResult;
 
 /**
- * The primary Java interface for working with MyBatis. Through this interface you can execute commands, get mappers and
- * manage transactions.
+ * 与 MyBatis 交互的主要 Java 接口。通过此接口，你可以执行命令、获取 Mapper 和管理事务。
+ *
+ * SqlSession 是 MyBatis 的核心接口，提供了所有数据库操作的方法。
+ * 它不是线程安全的，每个线程都应该有自己的 SqlSession 实例。
  *
  * @author Clinton Begin
  */
 public interface SqlSession extends Closeable {
 
   /**
-   * Retrieve a single row mapped from the statement key.
+   * 根据语句 ID 查询单行记录并映射为对象。
    *
    * @param <T>
-   *          the returned object type
+   *          返回对象的类型
    * @param statement
-   *          the statement
+   *          映射语句的唯一标识符（namespace + id）
    *
-   * @return Mapped object
+   * @return 映射后的对象，如果没有结果返回 null
    */
   <T> T selectOne(String statement);
 
   /**
-   * Retrieve a single row mapped from the statement key and parameter.
+   * 根据语句 ID 和参数查询单行记录并映射为对象。
    *
    * @param <T>
-   *          the returned object type
+   *          返回对象的类型
    * @param statement
-   *          Unique identifier matching the statement to use.
+   *          映射语句的唯一标识符（namespace + id）
    * @param parameter
-   *          A parameter object to pass to the statement.
+   *          传递给语句的参数对象
    *
-   * @return Mapped object
+   * @return 映射后的对象，如果没有结果返回 null；如果结果多于1个抛出 TooManyResultsException
    */
   <T> T selectOne(String statement, Object parameter);
 
   /**
-   * Retrieve a list of mapped objects from the statement key.
+   * 根据语句 ID 查询多行记录并映射为对象列表。
    *
    * @param <E>
-   *          the returned list element type
+   *          返回列表元素的类型
    * @param statement
-   *          Unique identifier matching the statement to use.
+   *          映射语句的唯一标识符（namespace + id）
    *
-   * @return List of mapped object
+   * @return 映射后的对象列表
    */
   <E> List<E> selectList(String statement);
 
   /**
-   * Retrieve a list of mapped objects from the statement key and parameter.
+   * 根据语句 ID 和参数查询多行记录并映射为对象列表。
    *
    * @param <E>
-   *          the returned list element type
+   *          返回列表元素的类型
    * @param statement
-   *          Unique identifier matching the statement to use.
+   *          映射语句的唯一标识符（namespace + id）
    * @param parameter
-   *          A parameter object to pass to the statement.
+   *          传递给语句的参数对象
    *
-   * @return List of mapped object
+   * @return 映射后的对象列表
    */
   <E> List<E> selectList(String statement, Object parameter);
 
   /**
-   * Retrieve a list of mapped objects from the statement key and parameter, within the specified row bounds.
+   * 根据语句 ID 和参数查询多行记录并映射为对象列表，在指定的行范围内。
    *
    * @param <E>
-   *          the returned list element type
+   *          返回列表元素的类型
    * @param statement
-   *          Unique identifier matching the statement to use.
+   *          映射语句的唯一标识符（namespace + id）
    * @param parameter
-   *          A parameter object to pass to the statement.
+   *          传递给语句的参数对象
    * @param rowBounds
-   *          Bounds to limit object retrieval
+   *          限制结果检索的边界（分页参数）
    *
-   * @return List of mapped object
+   * @return 映射后的对象列表
    */
   <E> List<E> selectList(String statement, Object parameter, RowBounds rowBounds);
 
   /**
-   * The selectMap is a special case in that it is designed to convert a list of results into a Map based on one of the
-   * properties in the resulting objects. Eg. Return a of Map[Integer,Author] for selectMap("selectAuthors","id")
+   * selectMap 是一个特殊的查询方法，它将结果列表转换为 Map，
+   * 使用结果对象中的某个属性作为 Map 的键。
+   * 例如：selectMap("selectAuthors","id") 返回 Map[Integer,Author]
    *
    * @param <K>
-   *          the returned Map keys type
+   *          返回 Map 键的类型
    * @param <V>
-   *          the returned Map values type
+   *          返回 Map 值的类型
    * @param statement
-   *          Unique identifier matching the statement to use.
+   *          映射语句的唯一标识符（namespace + id）
    * @param mapKey
-   *          The property to use as key for each value in the list.
+   *          用作列表中每个值的键的属性名
    *
-   * @return Map containing key pair data.
+   * @return 包含键值对数据的 Map
    */
   <K, V> Map<K, V> selectMap(String statement, String mapKey);
 
@@ -157,14 +160,15 @@ public interface SqlSession extends Closeable {
   <K, V> Map<K, V> selectMap(String statement, Object parameter, String mapKey, RowBounds rowBounds);
 
   /**
-   * A Cursor offers the same results as a List, except it fetches data lazily using an Iterator.
+   * Cursor（游标）提供与 List 相同的结果，但它使用迭代器惰性地获取数据。
+   * 适用于处理大数据集，避免一次性加载所有数据到内存。
    *
    * @param <T>
-   *          the returned cursor element type.
+   *          返回游标元素的类型
    * @param statement
-   *          Unique identifier matching the statement to use.
+   *          映射语句的唯一标识符（namespace + id）
    *
-   * @return Cursor of mapped objects
+   * @return 映射对象的游标
    */
   <T> Cursor<T> selectCursor(String statement);
 
@@ -236,145 +240,147 @@ public interface SqlSession extends Closeable {
   void select(String statement, Object parameter, RowBounds rowBounds, ResultHandler handler);
 
   /**
-   * Execute an insert statement.
+   * 执行插入语句。
    *
    * @param statement
-   *          Unique identifier matching the statement to execute.
+   *          要执行的映射语句的唯一标识符（namespace + id）
    *
-   * @return int The number of rows affected by the insert.
+   * @return 插入操作影响的行数
    */
   int insert(String statement);
 
   /**
-   * Execute an insert statement with the given parameter object. Any generated autoincrement values or selectKey
-   * entries will modify the given parameter object properties. Only the number of rows affected will be returned.
+   * 执行插入语句，使用给定的参数对象。
+   * 任何生成的自增值或 selectKey 条目都会修改给定参数对象的属性。
+   * 只返回受影响的行数。
    *
    * @param statement
-   *          Unique identifier matching the statement to execute.
+   *          要执行的映射语句的唯一标识符（namespace + id）
    * @param parameter
-   *          A parameter object to pass to the statement.
+   *          传递给语句的参数对象
    *
-   * @return int The number of rows affected by the insert.
+   * @return 插入操作影响的行数
    */
   int insert(String statement, Object parameter);
 
   /**
-   * Execute an update statement. The number of rows affected will be returned.
+   * 执行更新语句。返回受影响的行数。
    *
    * @param statement
-   *          Unique identifier matching the statement to execute.
+   *          要执行的映射语句的唯一标识符（namespace + id）
    *
-   * @return int The number of rows affected by the update.
+   * @return 更新操作影响的行数
    */
   int update(String statement);
 
   /**
-   * Execute an update statement. The number of rows affected will be returned.
+   * 执行更新语句，使用给定的参数对象。返回受影响的行数。
    *
    * @param statement
-   *          Unique identifier matching the statement to execute.
+   *          要执行的映射语句的唯一标识符（namespace + id）
    * @param parameter
-   *          A parameter object to pass to the statement.
+   *          传递给语句的参数对象
    *
-   * @return int The number of rows affected by the update.
+   * @return 更新操作影响的行数
    */
   int update(String statement, Object parameter);
 
   /**
-   * Execute a delete statement. The number of rows affected will be returned.
+   * 执行删除语句。返回受影响的行数。
    *
    * @param statement
-   *          Unique identifier matching the statement to execute.
+   *          要执行的映射语句的唯一标识符（namespace + id）
    *
-   * @return int The number of rows affected by the delete.
+   * @return 删除操作影响的行数
    */
   int delete(String statement);
 
   /**
-   * Execute a delete statement. The number of rows affected will be returned.
+   * 执行删除语句，使用给定的参数对象。返回受影响的行数。
    *
    * @param statement
-   *          Unique identifier matching the statement to execute.
+   *          要执行的映射语句的唯一标识符（namespace + id）
    * @param parameter
-   *          A parameter object to pass to the statement.
+   *          传递给语句的参数对象
    *
-   * @return int The number of rows affected by the delete.
+   * @return 删除操作影响的行数
    */
   int delete(String statement, Object parameter);
 
   /**
-   * Flushes batch statements and commits database connection. Note that database connection will not be committed if no
-   * updates/deletes/inserts were called. To force the commit call {@link SqlSession#commit(boolean)}
+   * 刷新批处理语句并提交数据库连接。
+   * 注意：如果没有调用过 update/delete/insert，数据库连接将不会被提交。
+   * 要强制提交，请调用 {@link SqlSession#commit(boolean)}
    */
   void commit();
 
   /**
-   * Flushes batch statements and commits database connection.
+   * 刷新批处理语句并提交数据库连接。
    *
    * @param force
-   *          forces connection commit
+   *          是否强制提交连接
    */
   void commit(boolean force);
 
   /**
-   * Discards pending batch statements and rolls database connection back. Note that database connection will not be
-   * rolled back if no updates/deletes/inserts were called. To force the rollback call
-   * {@link SqlSession#rollback(boolean)}
+   * 丢弃待处理的批处理语句并回滚数据库连接。
+   * 注意：如果没有调用过 update/delete/insert，数据库连接将不会被回滚。
+   * 要强制回滚，请调用 {@link SqlSession#rollback(boolean)}
    */
   void rollback();
 
   /**
-   * Discards pending batch statements and rolls database connection back. Note that database connection will not be
-   * rolled back if no updates/deletes/inserts were called.
+   * 丢弃待处理的批处理语句并回滚数据库连接。
+   * 注意：如果没有调用过 update/delete/insert，数据库连接将不会被回滚。
    *
    * @param force
-   *          forces connection rollback
+   *          是否强制回滚连接
    */
   void rollback(boolean force);
 
   /**
-   * Flushes batch statements.
+   * 刷新批处理语句。
    *
-   * @return BatchResult list of updated records
+   * @return 批处理结果列表，包含更新记录的信息
    *
    * @since 3.0.6
    */
   List<BatchResult> flushStatements();
 
   /**
-   * Closes the session.
+   * 关闭会话。释放所有资源，包括数据库连接。
    */
   @Override
   void close();
 
   /**
-   * Clears local session cache.
+   * 清空本地会话缓存（一级缓存）。
    */
   void clearCache();
 
   /**
-   * Retrieves current configuration.
+   * 获取当前的配置对象。
    *
-   * @return Configuration
+   * @return Configuration 配置对象，包含所有 MyBatis 配置信息
    */
   Configuration getConfiguration();
 
   /**
-   * Retrieves a mapper.
+   * 获取 Mapper 接口的动态代理实现。
    *
    * @param <T>
-   *          the mapper type
+   *          Mapper 接口的类型
    * @param type
-   *          Mapper interface class
+   *          Mapper 接口的 Class 对象
    *
-   * @return a mapper bound to this SqlSession
+   * @return 绑定到此 SqlSession 的 Mapper 代理对象
    */
   <T> T getMapper(Class<T> type);
 
   /**
-   * Retrieves inner database connection.
+   * 获取内部的数据库连接。
    *
-   * @return Connection
+   * @return JDBC Connection 对象
    */
   Connection getConnection();
 }
